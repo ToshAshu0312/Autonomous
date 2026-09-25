@@ -63,10 +63,10 @@ jobs:
           mkdir -p .agent-context
           gh api "repos/${{ github.repository }}/issues/${{ steps.issue.outputs.number }}" > .agent-context/issue.json
 
-      - name: Install GitHub Copilot CLI extension
+      - name: Install GitHub Copilot CLI
         shell: bash
         run: |
-          gh extension install github/gh-copilot || gh extension upgrade gh-copilot
+          npm install -g @github/copilot
 
       - name: Build planner prompt
         shell: bash
@@ -80,27 +80,26 @@ jobs:
 
       - name: Run planner agent through Copilot CLI
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.PLANNER_AGENT_TOKEN || github.token }}
+          GH_TOKEN: ${{ secrets.PLANNER_AGENT_TOKEN || github.token }}
         run: |
           plan="docs/plans/ISSUE-${{ steps.issue.outputs.number }}/plan.md"
           mkdir -p "$(dirname "$plan")"
+          prompt="$(cat .agent-context/planner-request.md)"
+          copilot \
+            --agent planner \
+            --add-dir . \
+            --allow-all-tools \
+            --allow-all-paths \
+            --allow-all-urls \
+            --no-ask-user \
+            --prompt "$prompt"
 
-          if ! gh copilot agent --help >/dev/null 2>&1; then
-            printf '%s\n' \
-              'The installed GitHub Copilot CLI does not support running custom agent files.' \
-              '' \
-              'This workflow intentionally does not generate a hardcoded plan.' \
-              'It requires a Copilot CLI that can execute .github/agents/planner.agent.md with stdin context.' \
-              '' \
-              'Current gh-copilot supports command suggestion/explanation only, not custom agent execution.' \
-              >&2
-            gh copilot --help >&2 || true
-            exit 2
-          fi
-
-          gh copilot agent run \
-            --agent .github/agents/planner.agent.md \
-            --input .agent-context/planner-request.md \
-            --output "$plan"
+          test -f "$plan" || {
+            echo "Planner agent completed but did not create $plan" >&2
+            exit 3
+          }
 
       - name: Validate generated plan
         shell: bash
