@@ -1,0 +1,20 @@
+name: Security Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  codeql:
+    name: CodeQL placeholder
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Security policy reminder
+        run: |
+          echo "Enable CodeQL default setup, dependency review, secret scanning, and push protection in repository settings."

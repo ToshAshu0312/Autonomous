@@ -1,0 +1,5 @@
+# Adjust these owners for your organization before enforcing branch protection.
+/.github/ @your-org/platform-owners @your-org/security-owners
+/docs/plans/ @your-org/product-owners @your-org/architecture-owners
+/docs/security/ @your-org/security-owners
+* @your-org/code-owners

@@ -1,0 +1,42 @@
+name: Agentic SDLC Requirement
+description: Create a requirement that starts the two-PR agentic SDLC flow.
+title: "[Requirement]: "
+labels:
+  - needs-plan
+body:
+  - type: textarea
+    id: requirement
+    attributes:
+      label: Requirement Summary
+      description: What should be true when the work is complete?
+    validations:
+      required: true
+  - type: input
+    id: requirement-doc
+    attributes:
+      label: Requirement Document Link
+      description: Link to the .md/.doc requirement source, if stored outside this issue.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: List measurable acceptance criteria for planning.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and Non-Goals
+      description: Known constraints, non-goals, compliance, security, or environment requirements.
+    validations:
+      required: false
+  - type: input
+    id: approvers
+    attributes:
+      label: Required Plan Approvers
+      description: GitHub users or teams that must approve the planning PR.
+      placeholder: "@org/product-owners, @org/security"
+    validations:
+      required: true

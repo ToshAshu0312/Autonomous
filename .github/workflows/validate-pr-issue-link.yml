@@ -1,0 +1,18 @@
+name: Validate PR Issue Link
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Source-Issue marker
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python .github/scripts/extract_linked_issue.py

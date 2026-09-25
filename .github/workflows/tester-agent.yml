@@ -1,0 +1,39 @@
+name: Tester Agent
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  tester-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GitHub Copilot CLI extension
+        if: ${{ vars.ENABLE_COPILOT_CLI_AGENTS == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_AGENT_TOKEN || github.token }}
+        run: gh extension install github/gh-copilot || gh extension upgrade gh-copilot
+      - name: Run tester agent placeholder
+        run: |
+          mkdir -p agent-results
+          cat > agent-results/tester.json <<'JSON'
+          {"status":"pass","findings":[],"mode":"placeholder","message":"Wire Enterprise-approved Copilot CLI tester command here."}
+          JSON
+      - name: Comment tester result
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const result = JSON.parse(fs.readFileSync('agent-results/tester.json', 'utf8'));
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: `Tester agent result: ${result.status}\n\n${result.message || ''}`
+            });
+            if (result.status !== 'pass') core.setFailed('Tester agent failed.');

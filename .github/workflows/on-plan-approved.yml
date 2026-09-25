@@ -1,0 +1,37 @@
+name: On Plan Approved
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify-plan-approved:
+    if: ${{ github.event.label.name == 'plan-approved' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify merged plan exists
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          plan="docs/plans/ISSUE-${ISSUE_NUMBER}/plan.md"
+          test -f "$plan" || {
+            echo "Missing plan file on default branch: $plan"
+            exit 1
+          }
+          python .github/scripts/validate_plan_file.py "$plan"
+      - name: Comment implementation handoff
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue.number;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue,
+              body: `Plan approved and validated. Implementation may begin from docs/plans/ISSUE-${issue}/plan.md. Assign the coding agent or trigger your implementer workflow.`
+            });

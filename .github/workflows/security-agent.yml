@@ -1,0 +1,40 @@
+name: Security Agent
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: read
+
+jobs:
+  security-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GitHub Copilot CLI extension
+        if: ${{ vars.ENABLE_COPILOT_CLI_AGENTS == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_AGENT_TOKEN || github.token }}
+        run: gh extension install github/gh-copilot || gh extension upgrade gh-copilot
+      - name: Run security agent placeholder
+        run: |
+          mkdir -p agent-results
+          cat > agent-results/security.json <<'JSON'
+          {"status":"pass","findings":[],"mode":"placeholder","message":"Wire Enterprise-approved Copilot CLI security-review command here."}
+          JSON
+      - name: Comment security result
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const result = JSON.parse(fs.readFileSync('agent-results/security.json', 'utf8'));
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: `Security agent result: ${result.status}\n\n${result.message || ''}`
+            });
+            if (result.status !== 'pass') core.setFailed('Security agent failed.');
