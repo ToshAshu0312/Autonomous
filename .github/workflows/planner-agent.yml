@@ -41,6 +41,7 @@ jobs:
         env:
           ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
         with:
+          github-token: ${{ secrets.PLANNER_AGENT_TOKEN || github.token }}
           script: |
             const issueNumber = Number(process.env.ISSUE_NUMBER);
             const owner = context.repo.owner;
