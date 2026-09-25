@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   validate-approved-plan:
+    if: ${{ !startsWith(github.head_ref, 'planning/') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
