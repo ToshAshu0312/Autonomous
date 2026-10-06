@@ -1,5 +1,5 @@
-# Adjust these owners for your organization before enforcing branch protection.
-/.github/ @your-org/platform-owners @your-org/security-owners
-/docs/plans/ @your-org/product-owners @your-org/architecture-owners
-/docs/security/ @your-org/security-owners
-* @your-org/code-owners
+# Any one listed owner can approve; ashupadhyay must review all changes.
+* @ashupadhyay_MSDEMO ashupadhyay@microsoft.com
+/.github/ @ashupadhyay_MSDEMO ashupadhyay@microsoft.com
+/docs/plans/ @ashupadhyay_MSDEMO ashupadhyay@microsoft.com
+/docs/security/ @ashupadhyay_MSDEMO ashupadhyay@microsoft.com
