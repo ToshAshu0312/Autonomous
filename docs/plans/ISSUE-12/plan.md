@@ -1,0 +1,70 @@
+# Implementation Plan
+
+## Requirement
+
+Source-Issue: #12
+
+Two defects block the autonomous planner flow (failing run: https://github.com/msft-shared-org-owner-demo/autonomous/actions/runs/37465222745):
+
+1. The Planner Agent Copilot CLI step fails with `error: Invalid command format.` The prompt assembled by `.github/scripts/build_planner_prompt.py` begins with the planner agent file (`.github/agents/planner.agent.md`), whose first characters are YAML frontmatter dashes (`---`). The Copilot CLI argument parser rejects any `--prompt` value that starts with a dash (reproduced locally: `copilot -s --prompt "--- test"` fails with the identical error).
+
+2. Each requirement issue created from the template triggers two identical Planner Agent runs, because `planner-agent.yml` subscribes to `issues: [opened, labeled]` and the template applies the `needs-plan` label at creation time, so GitHub emits both an `opened` and a `labeled` event.
+
+## Scope
+
+In scope:
+
+- `.github/scripts/build_planner_prompt.py`: prepend a fixed heading line (`# Planner Agent Request`) to the assembled prompt so its first character is never a dash, regardless of agent/prompt file content.
+- `.github/workflows/planner-agent.yml`:
+  - Change the `issues` trigger from `types: [opened, labeled]` to `types: [labeled]`; the `labeled` event also fires for labels applied at issue creation, so template-created issues trigger exactly once and manual labeling still works. `workflow_dispatch` is unchanged.
+  - Add a `concurrency` group keyed on the resolved issue number to deduplicate overlapping runs defensively.
+
+Out of scope:
+
+- Agent definition files, prompt template content, permissions blocks, secrets, and all other workflows.
+- Application code and requirements documents.
+
+## Architecture
+
+Script-plus-workflow change, no new components. The prompt builder gains one constant heading line at the top of its output (`build_prompt` return value), eliminating the dash-prefixed-argument class of CLI failures at the source. The planner workflow becomes single-fire per labeling action: the `labeled` event covers both template-created issues (label at creation) and retro-labeled issues; a `concurrency` block (`planner-<issue number>`, `cancel-in-progress: false`) prevents duplicate concurrent runs for the same issue from any residual event overlap.
+
+## Files Expected to Change
+
+- `.github/scripts/build_planner_prompt.py`
+- `.github/workflows/planner-agent.yml`
+
+(Implementation PR only; this planning PR changes only `docs/plans/ISSUE-12/plan.md`.)
+
+## Security Considerations
+
+- Auth: no authentication or token handling changes; the token verification step added for issue #8 is untouched.
+- Data: the prompt content is unchanged except for one added heading line; no new data is read, stored, or transmitted.
+- Dependencies: no dependency changes; the same `@github/copilot` npm package is used.
+- Workflow: trigger surface is reduced (one event type instead of two); permissions blocks are unchanged; no privilege escalation; concurrency limits duplicate runs.
+- Infrastructure: no infrastructure changes; GitHub-hosted `ubuntu-latest` runners only.
+- Compliance: no secrets appear in code, prompts, logs, issues, or PRs; aligns with organization secret-handling policy.
+
+## Environment and Secrets
+
+- No new secrets or variables. Existing `PLANNER_AGENT_TOKEN` (rotated by the repository admin) continues to be referenced by name only for checkout, `gh` calls, and Copilot CLI auth. `ENABLE_COPILOT_CLI_AGENTS` remains `true`. No secret values are printed or stored.
+
+## Risks
+
+- `labeled`-only triggering means an issue created without any label will not start the planner until `needs-plan` is applied; this matches the documented flow (the template always applies the label). Mitigation: `workflow_dispatch` remains available for manual runs.
+- The Copilot CLI may evolve its argument parsing; the heading-prefix fix removes the dependency on CLI quirk behavior rather than pinning a CLI version.
+- Workflow trigger changes only take effect after merge to the default branch, so verification requires a post-merge test issue.
+
+## Test Plan
+
+- Pre-merge: YAML syntax validation of the workflow; `python -m py_compile` of the script (covered by `ci.yml`); unit check that `build_prompt` output starts with `# Planner Agent Request`.
+- Post-merge: create a test issue from the template and confirm exactly one Planner Agent run starts, the Copilot CLI step passes the argument-parsing stage, a planning branch/PR is produced, and the issue receives the planning comment.
+- Regression: trigger `workflow_dispatch` with an issue number and confirm identical behavior.
+- Negative: confirm an unlabeled manually created issue does not trigger the planner until `needs-plan` is added.
+
+## Rollback Plan
+
+Revert the single implementation commit touching the two files (git revert on main). No data, secret, or infrastructure changes are involved, so rollback fully restores prior behavior (including the duplicate-trigger behavior).
+
+## Human Approval
+
+Required approver for this plan and the implementation PR: @ashupadhyay_MSDEMO (repository owner, acting product and security approver). Approval is granted by approving and merging this planning PR, then applying the `plan-approved` label to issue #12.
