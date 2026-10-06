@@ -2,7 +2,7 @@ name: Planner Agent
 
 on:
   issues:
-    types: [opened, labeled]
+    types: [labeled]
   workflow_dispatch:
     inputs:
       issue_number:
@@ -15,12 +15,18 @@ permissions:
   pull-requests: write
   issues: write
 
+# labeled fires once for template-created issues (label applied at creation),
+# avoiding the opened+labeled double trigger.
+concurrency:
+  group: planner-${{ github.event_name == 'workflow_dispatch' && inputs.issue_number || github.event.issue.number }}
+  cancel-in-progress: false
+
 jobs:
   create-planning-pr:
     if: >-
       ${{
         github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'needs-plan'))
+        (github.event_name == 'issues' && github.event.label.name == 'needs-plan')
       }}
     runs-on: ubuntu-latest
     env:

@@ -12,7 +12,11 @@ def read_text(path):
 def build_prompt(issue, agent_text, prompt_text, plan_path):
     issue_body = issue.get("body") or ""
     labels = ", ".join(label.get("name", "") for label in issue.get("labels", []))
-    return f"""{agent_text}
+    # Leading heading keeps the prompt from starting with frontmatter dashes,
+    # which the Copilot CLI rejects as misparsed arguments.
+    return f"""# Planner Agent Request
+
+{agent_text}
 
 {prompt_text}
 
