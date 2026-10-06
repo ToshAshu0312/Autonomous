@@ -10,6 +10,8 @@ Two defects block the autonomous planner flow (failing run: https://github.com/m
 
 2. Each requirement issue created from the template triggers two identical Planner Agent runs, because `planner-agent.yml` subscribes to `issues: [opened, labeled]` and the template applies the `needs-plan` label at creation time, so GitHub emits both an `opened` and a `labeled` event.
 
+3. Amendment (post-implementation finding, run https://github.com/msft-shared-org-owner-demo/autonomous/actions/runs/37470520875): the Copilot CLI rejects both classic PATs and org-owned fine-grained PATs for Copilot authentication. It requires a user-owned fine-grained PAT with the `Copilot Requests` account permission, supplied via the `COPILOT_GITHUB_TOKEN` environment variable, while repository git/API operations continue to use the org-scoped `PLANNER_AGENT_TOKEN`.
+
 ## Scope
 
 In scope:
@@ -18,6 +20,7 @@ In scope:
 - `.github/workflows/planner-agent.yml`:
   - Change the `issues` trigger from `types: [opened, labeled]` to `types: [labeled]`; the `labeled` event also fires for labels applied at issue creation, so template-created issues trigger exactly once and manual labeling still works. `workflow_dispatch` is unchanged.
   - Add a `concurrency` group keyed on the resolved issue number to deduplicate overlapping runs defensively.
+  - Amendment: add `COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}` to the env of the `Run planner agent through Copilot CLI` step so Copilot authenticates with the user-owned Copilot-Requests token while `GH_TOKEN`/`GITHUB_TOKEN` remain the org repo token.
 
 Out of scope:
 
@@ -37,7 +40,7 @@ Script-plus-workflow change, no new components. The prompt builder gains one con
 
 ## Security Considerations
 
-- Auth: no authentication or token handling changes; the token verification step added for issue #8 is untouched.
+- Auth: amendment adds a second credential path — `COPILOT_GITHUB_TOKEN` (user-owned fine-grained PAT, sole permission `Copilot Requests`, no repository access) is used only by the Copilot CLI; the issue #8 token verification step and `PLANNER_AGENT_TOKEN` usage are untouched. Both secrets are referenced by name only and never printed.
 - Data: the prompt content is unchanged except for one added heading line; no new data is read, stored, or transmitted.
 - Dependencies: no dependency changes; the same `@github/copilot` npm package is used.
 - Workflow: trigger surface is reduced (one event type instead of two); permissions blocks are unchanged; no privilege escalation; concurrency limits duplicate runs.
@@ -46,7 +49,9 @@ Script-plus-workflow change, no new components. The prompt builder gains one con
 
 ## Environment and Secrets
 
-- No new secrets or variables. Existing `PLANNER_AGENT_TOKEN` (rotated by the repository admin) continues to be referenced by name only for checkout, `gh` calls, and Copilot CLI auth. `ENABLE_COPILOT_CLI_AGENTS` remains `true`. No secret values are printed or stored.
+- `PLANNER_AGENT_TOKEN` (existing, org-scoped fine-grained PAT): checkout, `gh` API calls. Referenced by name only.
+- `COPILOT_GITHUB_TOKEN` (amendment, new GitHub Actions repository secret): user-owned fine-grained PAT whose only permission is `Copilot Requests` (Account) with no repository access; consumed exclusively by the Copilot CLI step. Rotated by the repository admin (@ashupadhyay_MSDEMO) under Settings -> Secrets and variables -> Actions. Referenced by name only; never printed or stored.
+- `ENABLE_COPILOT_CLI_AGENTS` remains `true`. No secret values are printed or stored.
 
 ## Risks
 
