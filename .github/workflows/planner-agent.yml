@@ -109,6 +109,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.PLANNER_AGENT_TOKEN || github.token }}
           GH_TOKEN: ${{ secrets.PLANNER_AGENT_TOKEN || github.token }}
+          # User-owned fine-grained PAT with the Copilot Requests account permission.
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
         run: |
           plan="docs/plans/ISSUE-${{ steps.issue.outputs.number }}/plan.md"
           mkdir -p "$(dirname "$plan")"
