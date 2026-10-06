@@ -26,6 +26,26 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.PLANNER_AGENT_TOKEN || github.token }}
     steps:
+      # PLANNER_AGENT_TOKEN: fine-grained PAT with contents:write, pull-requests:write,
+      # issues:write on this repo, owned by an identity with GitHub Copilot access.
+      # Rotate under Settings -> Secrets and variables -> Actions.
+      - name: Verify workflow token
+        shell: bash
+        run: |
+          check() { gh api "repos/${{ github.repository }}" --jq .full_name >/dev/null 2>&1; }
+          if ! check; then
+            sleep 5
+            if ! check; then
+              echo "::error::Workflow token cannot access ${{ github.repository }}." >&2
+              echo "The PLANNER_AGENT_TOKEN secret (or fallback github.token) failed authentication." >&2
+              echo "Rotate PLANNER_AGENT_TOKEN under Settings -> Secrets and variables -> Actions." >&2
+              echo "Required repository permissions: contents:write, pull-requests:write, issues:write." >&2
+              echo "The owning identity must have GitHub Copilot access for the Copilot CLI step." >&2
+              exit 1
+            fi
+          fi
+          echo "Workflow token verified against ${{ github.repository }}."
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
