@@ -54,11 +54,11 @@ jobs:
       - name: Validate required plan template
         run: python .github/scripts/validate_plan_file.py "${{ steps.plans.outputs.plan }}"
 
-      - name: Install GitHub Copilot CLI extension
+      - name: Install GitHub Copilot CLI
         if: ${{ vars.ENABLE_COPILOT_CLI_AGENTS == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.COPILOT_AGENT_TOKEN || github.token }}
-        run: gh extension install github/gh-copilot || gh extension upgrade gh-copilot
+        run: npm install -g @github/copilot
 
       - name: Run Copilot plan validation agent
         if: ${{ vars.ENABLE_COPILOT_CLI_AGENTS == 'true' }}

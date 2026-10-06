@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install GitHub Copilot CLI extension
+      - name: Install GitHub Copilot CLI
         if: ${{ vars.ENABLE_COPILOT_CLI_AGENTS == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.COPILOT_AGENT_TOKEN || github.token }}
-        run: gh extension install github/gh-copilot || gh extension upgrade gh-copilot
+        run: npm install -g @github/copilot
       - name: Run tester agent placeholder
         run: |
           mkdir -p agent-results
